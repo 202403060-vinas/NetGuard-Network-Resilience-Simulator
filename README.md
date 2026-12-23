@@ -1,37 +1,85 @@
 # NetGuard — Self-Healing Network Resilience Simulator
 
-A simulator that models a real network (campus WiFi, in this build), automatically
-detects failures and overload, and reacts by rerouting and rebalancing traffic —
-without a human stepping in. Built to demonstrate applied graph algorithms and
-systems thinking, not just textbook implementations.
+A network resilience simulator that models a 14-node campus network, detects node failures and cascading overloads, and automatically reacts with cost-aware rerouting and dynamic load balancing. Built with a C++17 algorithmic engine, a Spring Boot + MongoDB REST API, and an interactive browser dashboard.
 
-## What's actually in here
+## Architecture
 
-Two pieces that share the same rules:
+NetGuard separates simulation logic from presentation and orchestration:
 
-- **`engine/`** — the algorithmic core, in C++. This is the "real" implementation:
-  Dijkstra-based cost-aware rerouting, Brandes' betweenness centrality, QoS
-  priority allocation, cascading failure detection. Run it from a terminal,
-  script it, or point it at a larger real-world topology later.
-- **`dashboard/`** — a self-contained, click-to-fail-a-node browser demo. It runs
-  its own lightweight copy of the same rules (see [DESIGN.md](docs/DESIGN.md) for
-  why), so it needs no server and no connection to the C++ program to be fully
-  interactive. It can also load a JSON state file exported by the C++ engine.
+```text
+Dashboard (Browser) ──► Spring Boot REST API ──► MongoDB (command & event history)
+                                │
+                                └──────────────► C++ netguard_bridge (JSON state)
+```
 
-This split is deliberate and is a genuinely real architecture pattern: a
-rigorous simulation/analysis engine, plus a lightweight interactive layer for
-demos — not a corner cut. Say this plainly if asked in an interview.
+- **`engine/`** — The C++17 simulation core and source of truth for all graph and resilience algorithms: Dijkstra cost-aware rerouting, Brandes' betweenness centrality, QoS priority allocation, dynamic load balancing, and cascading failure detection. Includes both an interactive CLI (`netguard`) and a deterministic JSON bridge (`netguard_bridge`).
+- **`backend/`** — A Java 21 / Spring Boot 3.3.5 REST API that manages simulation lifecycles, validates requests, persists command and failure-event history in MongoDB, and replays commands deterministically through `netguard_bridge` without duplicating graph algorithms in Java.
+- **`dashboard/`** — An interactive browser map for visualizing node load, centrality, failures, and rerouting in real time. Runs standalone directly in the browser (using a lightweight mirror of the engine rules) or as a client of the Spring Boot backend.
+- **`run_scenarios.py`** — A Python benchmark runner that executes 5 scripted resilience scenarios against the C++ engine and exports dashboard snapshots.
 
-## Quick start
+## Features
 
-### 1. Build and run the engine
+| # | Feature | Implementation |
+|---|---|---|
+| 1 | Network modeling (capacity, load, priority traffic) | `engine/node.hpp`, `engine/graph.hpp` |
+| 2 | Failure detection | `Simulator::failNode`, `Simulator::detectOverloadCascades` |
+| 3 | Automatic failover with capacity boosting | `Simulator::rerouteOneNode` |
+| 4 | Dynamic load balancing | `Simulator::balanceLoad` |
+| 5 | Critical node ranking (Brandes' betweenness centrality) | `Simulator::recomputeCriticality` |
+| 6 | Priority-based traffic handling (QoS) | `Simulator::allocateLoad` |
+| 7 | Cascading overload burnout detection | `Simulator::detectOverloadCascades` |
+| 8 | Interactive visualization dashboard | `dashboard/` |
+| 9 | Time-of-day usage patterns | `Simulator::generateOwnDemand` |
+| 10 | Multi-node disaster simulation | `Simulator::triggerDisaster` |
+| 11 | Cost-aware rerouting (Dijkstra, weight = distance + cost) | `Simulator::nearestOrder` |
+| 12 | SLA violation and rerouting cost report | `Simulator::printReport` |
+
+For detailed design rationale and tradeoffs, see [`docs/DESIGN.md`](docs/DESIGN.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Project Structure
+
+```text
+NetGuard/
+├── engine/                 # C++17 simulation engine, CLI, and JSON bridge
+│   ├── Makefile
+│   ├── graph.hpp / node.hpp
+│   ├── simulator.hpp / simulator.cpp
+│   ├── topology.hpp / topology.cpp
+│   ├── main.cpp            # Interactive CLI entrypoint
+│   ├── bridge_main.cpp     # Deterministic JSON bridge entrypoint
+│   └── demo_script.txt     # Sample scripted scenario
+├── backend/                # Spring Boot 3.3.5 + MongoDB REST API (Java 21)
+│   ├── Dockerfile
+│   ├── pom.xml
+│   ├── mvnw / mvnw.cmd
+│   └── src/
+├── dashboard/              # Standalone interactive web dashboard
+│   ├── index.html
+│   ├── app.js
+│   ├── style.css
+│   └── state_*.json        # Pre-generated scenario snapshots
+├── docs/
+│   ├── ARCHITECTURE.md     # Full-stack boundary and replay design
+│   └── DESIGN.md           # Algorithm notes and tradeoffs
+├── docker-compose.yml      # MongoDB + backend + compiled C++ bridge
+├── run_scenarios.py        # 5-scenario Python benchmark runner
+├── run_netguard.bat        # Windows menu launcher (CMD)
+└── run_netguard.ps1        # Windows menu launcher (PowerShell)
+```
+
+## Quick Start
+
+### 1. Build and run the C++ engine
+
 ```bash
 cd engine
 make
 ./netguard
 ```
-Try this at the `netguard>` prompt:
-```
+
+Try these commands at the `netguard>` prompt:
+
+```text
 tick 20
 status
 fail 1
@@ -41,161 +89,100 @@ disaster 3
 tick 3
 report
 ```
-Or run the whole thing non-interactively:
+
+Or run the included scripted demo non-interactively:
+
 ```bash
 ./netguard < demo_script.txt
 ```
 
-### 2. Open the dashboard
-Just open `dashboard/index.html` in a browser — no build step, no server required.
-Click **Advance Tick** a few times to let traffic ramp up with the time-of-day
-curve, click any node to inspect it, then hit **Fail this node** or
-**Trigger Disaster** and watch the reroute happen live.
+On Windows, you can also use the interactive menu launchers (`run_netguard.bat` or `run_netguard.ps1`) to compile binaries, launch the CLI, run benchmarks, or start the backend.
 
-## The 12 features, in one line each
+### 2. Open the standalone dashboard
 
-| # | Feature | Where it lives |
-|---|---|---|
-| 1 | Network modeling (capacity, load, priority traffic) | `engine/node.hpp`, `engine/graph.hpp` |
-| 2 | Failure detection | `Simulator::failNode`, cascading via `detectOverloadCascades` |
-| 3 | Automatic failover with capacity boosting | `Simulator::rerouteOneNode` |
-| 4 | Dynamic load balancing | `Simulator::balanceLoad` |
-| 5 | Critical node ranking (Brandes' betweenness centrality) | `Simulator::recomputeCriticality` |
-| 6 | Priority-based traffic handling (QoS) | `Simulator::allocateLoad` |
-| 7 | Cascading overload burnout detection | `Simulator::detectOverloadCascades` |
-| 8 | Visualization dashboard | `dashboard/` |
-| 9 | Time-of-day usage patterns | `Simulator::generateOwnDemand` |
-| 10 | Multi-node disaster simulation | `Simulator::triggerDisaster` |
-| 11 | Cost-aware rerouting | `Simulator::nearestOrder` (Dijkstra, weight = distance + cost) |
-| 12 | SLA violation + cost report | `Simulator::printReport` |
+Open `dashboard/index.html` directly in a browser — no build step or server required. Click **Advance Tick** to ramp up traffic along the diurnal curve, select any node to inspect its metrics, and trigger node failures or disasters to observe live rerouting.
 
-Full explanation of *why* each one is built the way it is — including the
-tradeoffs — is in [`docs/DESIGN.md`](docs/DESIGN.md). Read that before an
-interview, not just this file.
+### 3. Run the multi-scenario benchmark suite
 
-## Swapping in a real topology
+After compiling `engine/netguard.exe` on Windows, run:
 
-`engine/topology.cpp` hardcodes a 14-node campus network. To use real data:
-1. Grab a real ISP topology from [Topology Zoo](http://www.topology-zoo.org/) (GraphML format).
-2. Write a small loader that calls `Graph::addNode` / `Graph::addEdge` per entry
-   instead of the hardcoded `add(...)` calls — the rest of the engine doesn't
-   care where the graph came from.
-3. Update `dashboard/app.js`'s `NODE_DEFS` / `EDGE_DEFS` to match if you want
-   the dashboard to visualize the same graph.
-
-## Resume bullet
-
-> Built a self-healing network resilience simulator in C++ with cost-aware
-> failover (Dijkstra), betweenness-centrality-based critical node ranking
-> (Brandes' algorithm), QoS-aware load balancing, and disaster-mode cascading
-> failure simulation; tracked SLA compliance and rerouting cost under
-> realistic time-of-day traffic patterns.
-
-Back this up with a real number from your own run (`report` after a scripted
-disaster) before you put it on paper — e.g. "identified failures causing up to
-X% connectivity loss" — using your own output, not a made-up figure.
-
-
-## Full-stack mode: Spring Boot + MongoDB + C++
-
-The project includes a full-stack application in `backend/`.
-The browser dashboard can run as a client of a Spring Boot REST API while the
-C++ engine remains the source of truth for all graph/simulation algorithms.
-Commands and failure events are persisted in MongoDB documents and replayed deterministically through the
-C++ bridge, so the backend can reconstruct a simulation without duplicating the
-algorithmic rules in Java.
-
-Architecture:
-
-```text
-Dashboard → Spring Boot REST API → MongoDB
-                     │
-                     └──────────→ C++ netguard_bridge
+```bash
+python run_scenarios.py
 ```
 
-### Run the full-stack version
+This executes 5 resilience scenarios (baseline 24-hour cycle, critical core node outage, cascading overload burnout, multi-node disaster, and recovery) against the C++ engine and exports snapshot JSON files to `dashboard/`.
 
-1. Build the C++ engine and bridge:
+### 4. Run full-stack mode (Spring Boot + MongoDB + C++)
+
+#### Option A: Docker Compose (recommended)
+
+```bash
+docker compose up --build
+```
+
+This starts MongoDB and the Spring Boot backend, compiles `netguard_bridge` inside the backend container image, and serves the dashboard at `http://localhost:8080/`.
+
+#### Option B: Native development
+
+Start MongoDB (or use an existing local instance on `localhost:27017`):
+
+```bash
+docker compose up -d mongodb
+```
+
+Compile the C++ bridge in `engine/`:
 
 ```bash
 cd engine
 make
 ```
 
-2. Easiest full-stack option — build and run everything with Docker:
-
-```bash
-docker compose up --build
-```
-
-This starts MongoDB and the Spring Boot backend, compiles the C++ bridge inside the backend image, and serves the dashboard at `http://localhost:8080/`.
-
-3. Native development option — start MongoDB or use a running local instance (`localhost:27017`):
-
-```bash
-docker compose up -d mongodb
-```
-
-Then run Spring Boot from `backend/` with Maven or wrapper:
+Then start the Spring Boot backend from `backend/`:
 
 ```bash
 cd backend
-.\mvnw.cmd spring-boot:run
+./mvnw spring-boot:run
 ```
 
-The dashboard is then available at `http://localhost:8080/` and the health
-endpoint is `http://localhost:8080/api/health`.
-
-On Windows, if the bridge executable is named `netguard_bridge.exe`, set:
+On Windows PowerShell, point `NETGUARD_ENGINE_PATH` to the `.exe` binary before starting:
 
 ```powershell
 $env:NETGUARD_ENGINE_PATH="..\engine\netguard_bridge.exe"
+.\mvnw.cmd spring-boot:run
 ```
 
-before starting Spring Boot. On Linux/macOS the default path
-`../engine/netguard_bridge` is used.
+The dashboard is served at `http://localhost:8080/` and the health endpoint is `http://localhost:8080/api/health`.
 
-### REST API
+## REST API
 
-```text
-POST /api/simulations
-GET  /api/simulations
-GET  /api/simulations/{id}
-GET  /api/simulations/{id}/state
-GET  /api/simulations/{id}/history
-POST /api/simulations/{id}/tick?n=1
-POST /api/simulations/{id}/fail/{nodeId}
-POST /api/simulations/{id}/recover/{nodeId}
-POST /api/simulations/{id}/disaster?size=3
-POST /api/simulations/{id}/reset
-```
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/simulations` | Create a new simulation |
+| `GET` | `/api/simulations` | List simulations |
+| `GET` | `/api/simulations/{id}` | Get simulation metadata |
+| `GET` | `/api/simulations/{id}/state` | Get current JSON state from the C++ engine |
+| `GET` | `/api/simulations/{id}/history` | Get persisted failure/disaster events |
+| `POST` | `/api/simulations/{id}/tick?n=1` | Advance simulation by `n` ticks |
+| `POST` | `/api/simulations/{id}/fail/{nodeId}` | Fail a specific node |
+| `POST` | `/api/simulations/{id}/recover/{nodeId}` | Recover a failed node |
+| `POST` | `/api/simulations/{id}/disaster?size=3` | Trigger a correlated multi-node disaster |
+| `POST` | `/api/simulations/{id}/reset` | Reset the simulation to its initial state |
 
-### Why the bridge/replay design?
+## Why the Bridge / Replay Design?
 
-The first backend version intentionally avoids JNI, native HTTP libraries, and
-an in-process rewrite of the graph algorithms. Java owns application concerns
-(API, persistence, validation, orchestration); C++ owns the computational model.
-Because the engine uses a fixed seed, replaying the stored command sequence
-reconstructs the same simulation state. This creates a clean boundary that is
-easy to test and explain in an interview, while leaving room for a later Kafka
-worker architecture.
+Instead of using JNI or duplicating routing algorithms in Java, the backend invokes the compiled `netguard_bridge` executable with the simulation's stored command sequence. Because the C++ simulator uses a deterministic seed, replaying the persisted MongoDB command history reconstructs the exact simulation state on demand. This keeps a clean boundary between computational modeling (C++) and API/persistence orchestration (Java). See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for details.
 
-### Suggested next extensions
+## Using a Custom Topology
 
-- Redis cache for current simulation state and hot metrics.
-- Kafka-backed asynchronous workers for long-running simulations.
-- Spring Security + JWT for multi-user access.
-- WebSocket/SSE updates for live simulation progress.
-- Docker image for the backend and a production deployment.
+`engine/topology.cpp` defines a 14-node campus network by default. To simulate a different topology:
 
-## What was upgraded in this version
+1. Obtain a graph (for example, GraphML data from [Topology Zoo](http://www.topology-zoo.org/)).
+2. Load nodes and links using `Graph::addNode` and `Graph::addEdge` in `engine/topology.cpp` — the rest of the simulation engine is topology-agnostic.
+3. Update `NODE_DEFS` and `EDGE_DEFS` in `dashboard/app.js` if you want the standalone dashboard canvas to visualize the same layout.
 
-- Added `engine/bridge_main.cpp` and `Simulator::exportStateJson()` so Java can call the real C++ simulation engine without duplicating its rules.
-- Added a Java 21 Spring Boot 3.3.5 backend with REST controllers, service/repository layers, validation, MongoDB persistence, and health endpoint.
-- Added persistent simulation command history plus failure/disaster event history in MongoDB collections.
-- Updated the dashboard to call the Spring Boot API in backend mode.
-- Added a Dockerfile that builds both the C++ bridge and Spring Boot application.
-- Added `docker-compose.yml` for MongoDB + backend.
-- Added `docs/ARCHITECTURE.md` explaining the language boundary and replay design.
+## Roadmap
 
-Spring Boot 3.3.5 is used as the current LTS/stable release supporting Java 21 and Jakarta EE 10.
+- Redis caching for current simulation state and hot metrics
+- Kafka-backed asynchronous workers for long-running simulations
+- Spring Security + JWT for multi-user access
+- WebSocket / SSE updates for live simulation progress
