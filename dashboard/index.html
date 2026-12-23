@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NetGuard — Network Resilience Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◆</span>
+    <span class="brand-name">NETGUARD</span>
+    <span class="brand-sub">self-healing network resilience simulator</span>
+  </div>
+  <div class="clock" id="clock">HOUR 00:00</div>
+  <div class="backend-badge" title="Spring Boot API + C++ engine">API ● C++ ENGINE</div>
+</header>
+
+<!-- Signature element: 24hr demand pulse strip with playhead + failure-event ticks -->
+<div class="pulse-strip" id="pulseStrip" aria-label="24 hour demand pattern">
+  <div class="pulse-bars" id="pulseBars"></div>
+  <div class="pulse-playhead" id="pulsePlayhead"></div>
+  <div class="pulse-events" id="pulseEvents"></div>
+</div>
+
+<main class="layout">
+
+  <section class="stage">
+    <div class="stage-header">
+      <span>TOPOLOGY</span>
+      <span class="stage-hint">click a node to inspect it</span>
+    </div>
+    <canvas id="netCanvas" width="900" height="650"></canvas>
+
+    <div class="controls">
+      <button id="btnStep" class="btn">▸ Advance Tick</button>
+      <button id="btnPlay" class="btn">▶ Auto-Run</button>
+      <button id="btnDisaster" class="btn btn-danger">⚠ Trigger Disaster</button>
+      <button id="btnReset" class="btn btn-ghost">↺ Reset</button>
+      <select id="scenarioSelect" class="btn btn-ghost" style="background:#111a24;color:#38bdf8;border:1px solid #334155;padding:6px 10px;cursor:pointer;">
+        <option value="">📂 Load Scenario State...</option>
+        <option value="state_baseline.json">Scenario 1: Baseline 24h Cycle</option>
+        <option value="state_core_failure.json">Scenario 2: Core Outage (Academic Block)</option>
+        <option value="state_cascade.json">Scenario 3: Cascading Overload Burnout</option>
+        <option value="state_disaster.json">Scenario 4: Correlated Disaster Cluster</option>
+        <option value="state_recovered.json">Scenario 5: Self-Healing Recovery</option>
+        <option value="state.json">Latest Demo Run</option>
+      </select>
+      <label class="btn btn-ghost file-btn">
+        ⇪ Upload state.json
+        <input type="file" id="fileInput" accept="application/json" hidden />
+      </label>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+
+    <div class="panel">
+      <div class="panel-title">SYSTEM STATUS</div>
+      <div class="stat-row"><span>Tick</span><span id="statTick">0</span></div>
+      <div class="stat-row"><span>Rerouting cost</span><span id="statCost">0.00</span></div>
+      <div class="stat-row"><span>Unserved demand</span><span id="statDropped">0.00 Mbps</span></div>
+      <div class="stat-row"><span>Failure events</span><span id="statFailures">0</span></div>
+      <div class="stat-row sla"><span>SLA compliance</span><span id="statSla">100.0%</span></div>
+    </div>
+
+    <div class="panel" id="detailPanel">
+      <div class="panel-title">NODE INSPECTOR</div>
+      <div class="detail-empty" id="detailEmpty">Select a node on the map</div>
+      <div class="detail-body" id="detailBody" hidden>
+        <div class="detail-name" id="dName">—</div>
+        <div class="detail-status" id="dStatus">—</div>
+        <div class="stat-row"><span>Load / Capacity</span><span id="dLoad">—</span></div>
+        <div class="stat-row"><span>Utilization</span><span id="dUtil">—</span></div>
+        <div class="stat-row"><span>Users served</span><span id="dUsers">—</span></div>
+        <div class="stat-row"><span>Centrality score</span><span id="dCentrality">—</span></div>
+        <button id="dAction" class="btn btn-danger detail-action">Fail this node</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">CRITICAL NODES <span class="panel-note">betweenness centrality</span></div>
+      <ol class="rank-list" id="rankList"></ol>
+    </div>
+
+    <div class="panel panel-log">
+      <div class="panel-title">EVENT LOG</div>
+      <div class="log-list" id="logList"></div>
+    </div>
+
+  </aside>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

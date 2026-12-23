@@ -1,0 +1,43 @@
+{
+  "tick": 16,
+  "hour": 16,
+  "totalReroutingCost": 1.33155,
+  "totalDroppedLoad": 0,
+  "totalDemandSeen": 4298.71,
+  "failureEvents": 1,
+  "nodes": [
+    {"id": 13, "name": "Medical-Center", "status": "ALIVE", "load": 7.821, "capacity": 50, "utilization": 0.15642, "users": 3, "centrality": 0},
+    {"id": 12, "name": "Guest-House", "status": "ALIVE", "load": 6.58482, "capacity": 50, "utilization": 0.131696, "users": 3, "centrality": 0},
+    {"id": 11, "name": "Auditorium", "status": "ALIVE", "load": 7.84737, "capacity": 80, "utilization": 0.0980921, "users": 3, "centrality": 0},
+    {"id": 10, "name": "Sports-Complex", "status": "ALIVE", "load": 12.7765, "capacity": 60, "utilization": 0.212942, "users": 6, "centrality": 0},
+    {"id": 3, "name": "ECE-Department", "status": "ALIVE", "load": 32.646, "capacity": 100, "utilization": 0.32646, "users": 16, "centrality": 0},
+    {"id": 2, "name": "CS-Department", "status": "ALIVE", "load": 36.8831, "capacity": 120, "utilization": 0.307359, "users": 18, "centrality": 0},
+    {"id": 1, "name": "Academic-Block-Core", "status": "FAILED", "load": 0, "capacity": 200, "utilization": 0, "users": 0, "centrality": 0},
+    {"id": 0, "name": "Main-Gate-Router", "status": "ALIVE", "load": 55.7704, "capacity": 150, "utilization": 0.371802, "users": 27, "centrality": 4},
+    {"id": 4, "name": "Library", "status": "ALIVE", "load": 29.1875, "capacity": 100, "utilization": 0.291875, "users": 14, "centrality": 0},
+    {"id": 5, "name": "Hostel-A", "status": "ALIVE", "load": 48.5908, "capacity": 120, "utilization": 0.404923, "users": 24, "centrality": 0},
+    {"id": 6, "name": "Hostel-B", "status": "ALIVE", "load": 48.8702, "capacity": 120, "utilization": 0.407252, "users": 24, "centrality": 4},
+    {"id": 7, "name": "Hostel-C", "status": "ALIVE", "load": 49.5265, "capacity": 100, "utilization": 0.495265, "users": 24, "centrality": 0},
+    {"id": 8, "name": "Cafeteria", "status": "ALIVE", "load": 26.4006, "capacity": 80, "utilization": 0.330007, "users": 13, "centrality": 0},
+    {"id": 9, "name": "Admin-Block", "status": "ALIVE", "load": 15.7698, "capacity": 90, "utilization": 0.17522, "users": 7, "centrality": 1}
+  ],
+  "edges": [
+    {"from": 1, "to": 2, "distance": 1, "transferCost": 1},
+    {"from": 1, "to": 3, "distance": 1, "transferCost": 1},
+    {"from": 1, "to": 4, "distance": 1, "transferCost": 1},
+    {"from": 1, "to": 9, "distance": 2, "transferCost": 1.5},
+    {"from": 1, "to": 10, "distance": 2, "transferCost": 1.3},
+    {"from": 0, "to": 1, "distance": 1, "transferCost": 1},
+    {"from": 0, "to": 5, "distance": 2, "transferCost": 1.2},
+    {"from": 0, "to": 6, "distance": 2, "transferCost": 1.2},
+    {"from": 0, "to": 8, "distance": 1, "transferCost": 1},
+    {"from": 0, "to": 13, "distance": 2, "transferCost": 1.4},
+    {"from": 4, "to": 10, "distance": 3, "transferCost": 1.8},
+    {"from": 5, "to": 6, "distance": 1, "transferCost": 0.8},
+    {"from": 5, "to": 8, "distance": 1, "transferCost": 0.9},
+    {"from": 6, "to": 7, "distance": 1, "transferCost": 0.8},
+    {"from": 6, "to": 8, "distance": 1, "transferCost": 0.9},
+    {"from": 9, "to": 11, "distance": 2, "transferCost": 1.5},
+    {"from": 9, "to": 12, "distance": 3, "transferCost": 2}
+  ]
+}

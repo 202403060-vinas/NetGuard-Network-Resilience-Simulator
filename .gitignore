@@ -1,0 +1,22 @@
+# build artifacts
+engine/*.o
+engine/*.exe
+engine/netguard
+engine/netguard_bridge
+
+# Python cache
+__pycache__/
+*.pyc
+
+# exported dashboard state (regenerated each run)
+dashboard/state.json
+
+# OS junk
+.DS_Store
+
+# IDE / editor settings
+.vscode/
+backend/target/
+backend/.idea/
+backend/.vscode/
+*.log

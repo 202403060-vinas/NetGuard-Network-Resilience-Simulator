@@ -1,0 +1,6 @@
+.git
+backend/target
+engine/*.o
+engine/netguard
+engine/netguard_bridge
+*.zip

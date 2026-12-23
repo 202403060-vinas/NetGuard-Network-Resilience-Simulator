@@ -1,0 +1,15 @@
+tick 19
+status
+report
+fail 1
+status
+tick 2
+status
+report
+export ../dashboard/state.json
+disaster 3
+tick 2
+status
+report
+export ../dashboard/state.json
+quit

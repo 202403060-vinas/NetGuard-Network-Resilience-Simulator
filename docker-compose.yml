@@ -1,0 +1,33 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: netguard-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: netguard
+    volumes:
+      - netguard_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: netguard-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      MONGODB_URI: mongodb://mongodb:27017/netguard
+      NETGUARD_ENGINE_PATH: /app/engine/netguard_bridge
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  netguard_mongodata:
